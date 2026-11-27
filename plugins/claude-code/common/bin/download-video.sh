@@ -54,13 +54,18 @@ if ! need deno; then
   fi
 fi
 
-# yt-dlp: install the self-contained standalone binary if missing.
-if ! need yt-dlp; then
+# yt-dlp: install the standalone Linux binary, which bundles its own Python,
+# if missing. Also replace the Python zip build this script used to install:
+# it runs on the system Python and warns when that Python is deprecated.
+# Download to a temp file first so a failed download never breaks a working one.
+YT_DLP="$LOCAL_BIN/yt-dlp"
+if ! need yt-dlp || [ "$(head -c 25 "$YT_DLP" 2>/dev/null | tr -d '\0')" = $'#!/usr/bin/env python3\nPK' ]; then
   echo "Installing yt-dlp..." >&2
   mkdir -p "$LOCAL_BIN"
-  curl -fsSL -o "$LOCAL_BIN/yt-dlp" \
-    https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp
-  chmod +x "$LOCAL_BIN/yt-dlp"
+  curl -fsSL -o "$YT_DLP.part" \
+    https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+  chmod +x "$YT_DLP.part"
+  mv -f "$YT_DLP.part" "$YT_DLP"
   hash -r
 fi
 

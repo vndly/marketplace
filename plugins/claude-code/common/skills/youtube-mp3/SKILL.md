@@ -23,7 +23,7 @@ The script prints the absolute path of the resulting `.mp3` on its **last stdout
 ## What the script does
 
 1. Requires `ffmpeg` (errors with install guidance if absent — it needs root).
-2. Installs `yt-dlp` to `~/.local/bin` if missing.
+2. Installs the standalone `yt-dlp_linux` build (it bundles its own Python) as `~/.local/bin/yt-dlp` if yt-dlp is missing, or if that file is the older Python-based build, which warns when the system Python is deprecated.
 3. Installs the `deno` JS runtime to `~/.deno` if missing. **This is required** — yt-dlp uses it to solve YouTube's signature challenge; without it, downloads fail with `HTTP 403 Forbidden`.
 4. Extracts best-quality audio and converts to MP3 (`--audio-quality 0`, ~245 kbps VBR).
 
