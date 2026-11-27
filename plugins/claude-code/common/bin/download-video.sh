@@ -57,16 +57,26 @@ fi
 # yt-dlp: install the standalone Linux binary, which bundles its own Python,
 # if missing. Also replace the Python zip build this script used to install:
 # it runs on the system Python and warns when that Python is deprecated.
-# Download to a temp file first so a failed download never breaks a working one.
+# Download to a temp file unique to this run, so parallel runs can't clobber
+# each other, and keep using the zip build if the replacement download fails.
 YT_DLP="$LOCAL_BIN/yt-dlp"
 if ! need yt-dlp || [ "$(head -c 25 "$YT_DLP" 2>/dev/null | tr -d '\0')" = $'#!/usr/bin/env python3\nPK' ]; then
   echo "Installing yt-dlp..." >&2
   mkdir -p "$LOCAL_BIN"
-  curl -fsSL -o "$YT_DLP.part" \
-    https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
-  chmod +x "$YT_DLP.part"
-  mv -f "$YT_DLP.part" "$YT_DLP"
-  hash -r
+  YT_DLP_TMP="$(mktemp "$LOCAL_BIN/.yt-dlp.XXXXXX")"
+  if curl -fsSL -o "$YT_DLP_TMP" \
+      https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux; then
+    chmod +x "$YT_DLP_TMP"
+    mv -f "$YT_DLP_TMP" "$YT_DLP"
+    hash -r
+  else
+    rm -f "$YT_DLP_TMP"
+    if ! need yt-dlp; then
+      echo "ERROR: failed to download yt-dlp." >&2
+      exit 1
+    fi
+    echo "WARNING: could not download the standalone yt-dlp; using the existing one." >&2
+  fi
 fi
 
 mkdir -p "$OUT_DIR"
