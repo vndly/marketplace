@@ -149,9 +149,9 @@ Omit any section that is empty. If all are empty, say LGTM and skip the tables. 
 **Fix only code you reviewed.** For the no-argument and path forms the working tree *is* the reviewed change set, so fix freely. The committed forms — a single revision, or a two- or three-dot range — reviewed history, and what is on disk need not match it. Before touching a file for those, run both checks:
 
 - the tip resolves to `HEAD` — `git rev-parse <tip>` against `git rev-parse HEAD`;
-- the tree is clean — `git diff --quiet HEAD` succeeds.
+- each file you would fix has no uncommitted change — `git diff --quiet HEAD -- '<path>'` succeeds for it.
 
-When either fails, report the findings and fix nothing, and say which one failed. Uncommitted work sits on top of the history you read, so a fix placed at a reviewed line number would land in code you never saw.
+When the tip check fails, report the findings and fix nothing. When a file you would fix has uncommitted changes, leave that file's findings unfixed and fix the rest. Say which check failed, and for which files. Uncommitted work in a file sits on top of the history you read, so a fix placed at a reviewed line number would land in code you never saw; uncommitted work in other files doesn't move those lines.
 
 Otherwise fix every **Confirmed** Critical and Warning before returning control. **Never** edit code on the strength of an unverified suspicion — report it and leave it. **Never** edit, redact, move, or delete a secret value or a credential file, and never quote a secret in the report — cite `file:line` and the key name only. Leave Nits reported but unfixed unless the caller asks. Make the smallest fix that resolves the finding; do not refactor around it.
 
