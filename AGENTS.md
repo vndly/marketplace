@@ -24,4 +24,5 @@ One plugin, `common`, published for three tools. Each tool has its own copy of t
 - All three manifests carry the same version. Bump them together, in the same change, to the same number. Never leave them on different versions.
 - New skill or new behavior: bump the minor (`2.9.2` → `2.10.0`). Wording fix or small tweak to an existing skill: bump the patch (`2.9.2` → `2.9.3`).
 - Bump once per change set, not once per file.
+- A bump, or a kept version, that follows these rules is routine: give it in the opening line, never as a ⚠️ point, and never ask minor or patch when the rule above decides it.
 - Don't edit the marketplace indexes (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`) for a version bump; they don't hold the version.
