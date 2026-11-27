@@ -45,4 +45,4 @@ Nothing to close: the run never changes the issue in Crashlytics, whatever the o
 
 ## Report
 
-When the fix held, say that shipping it and closing the issue in Crashlytics are left to me.
+When the fix held, end with one plain line, not an attention point, saying that shipping it and closing the issue in Crashlytics are left to me.

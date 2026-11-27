@@ -47,4 +47,4 @@ The reply is what I would post on the thread: one or two short, plain sentences,
 
 ## Report
 
-Add the bottom line and, when you wrote one, the reply. When the fix held, say that committing, pushing, and answering the thread are left to me.
+Add the bottom line and, when you wrote one, the reply. When the fix held, end with one plain line, not an attention point, saying that committing, pushing, and answering the thread are left to me.
