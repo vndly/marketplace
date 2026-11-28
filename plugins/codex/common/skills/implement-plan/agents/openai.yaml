@@ -1,0 +1,7 @@
+interface:
+  display_name: "Implement Plan"
+  short_description: "Implement a plan file phase by phase, with questions"
+  default_prompt: "Use $implement-plan to implement the plan file at the path I give you."
+
+policy:
+  allow_implicit_invocation: false
