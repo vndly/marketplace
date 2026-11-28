@@ -27,6 +27,8 @@ See `${CLAUDE_SKILL_DIR}/references/tests.md` for examples.
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
+**For a bug, state it before the seams.** In your reply, write the intended behavior, the actual behavior, and the smallest reproduction you found. That reproduction is the first test, at the narrowest seam where the bug shows.
+
 **Choose the seams yourself, and write them down first.** Before writing any test, post the list of seams under test in your reply (a short list in chat, no file), each with a one-line note on what it catches and what it misses. Don't ask me: pick the seams that cover the critical paths and complex logic, not every edge case. No test is written at a seam that isn't on the list.
 
 If a cycle reveals a new seam, add it to the list with its note before writing a test there.
@@ -36,6 +38,7 @@ If a cycle reveals a new seam, add it to the list with its note before writing a
 - **Implementation-coupled**: tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but behavior hasn't changed.
 - **Tautological**: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
 - **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
+- **Non-deterministic**: the result depends on timing, the real clock, randomness, test order, or state shared with other tests, so it passes or fails without the code changing. Control those inputs instead: inject the clock, fix the seed, build fresh state per test, wait on a condition rather than a sleep. For a flaky bug, the reproduction must fail on every run, not on some.
 
 ## Rules of the loop
 
@@ -46,4 +49,4 @@ If a cycle reveals a new seam, add it to the list with its note before writing a
 
 ## Final report
 
-Report, in the shape my instructions define if they define one: the final seam list with each note, the tests added grouped by seam, and the test-run result (or that the tests could not be run).
+Report, in the shape my instructions define if they define one: the final seam list with each note, the tests added grouped by seam, each with the one-line failure its red run printed (or that it passed at once), and the test-run result (or that the tests could not be run).
