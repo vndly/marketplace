@@ -1,0 +1,7 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Write or resume a handoff file for a fresh session"
+  default_prompt: "Use $handoff to write this session's ongoing work to a handoff file in the project root."
+
+policy:
+  allow_implicit_invocation: false
