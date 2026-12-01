@@ -1,0 +1,7 @@
+interface:
+  display_name: "Merge"
+  short_description: "Merge origin/<branch> and resolve conflicts by intent"
+  default_prompt: "Use $merge to merge origin/develop into the current branch."
+
+policy:
+  allow_implicit_invocation: false
