@@ -1,0 +1,7 @@
+interface:
+  display_name: "Summary"
+  short_description: "List what the latest task changed, in plain words"
+  default_prompt: "Use $summary to list what you changed for my latest task."
+
+policy:
+  allow_implicit_invocation: false
