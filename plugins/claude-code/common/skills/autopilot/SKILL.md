@@ -48,16 +48,16 @@ Also note, to tell me with the launch command: whether the machine runs on batte
 
 Ask about each of these. Skip a question only when the plan and the code already answer it, and say so in one line.
 
-- **Hard limits.** The run never: commits, creates branches, pushes or touches any remote; deploys or publishes; sends messages or emails; spends money or calls paid services beyond this session; creates, changes or deletes anything outside the project root (installs into the project, such as `node_modules`, are fine; global installs are not); reads, prints or changes secrets (credentials are used only where they already live, such as an `.env` the app loads); uses `sudo`. Show this list and ask whether this run adds a limit or lifts one. Git writes can't be lifted.
+- **Hard limits.** The run never: commits, creates branches, pushes or touches any remote; deploys or publishes; sends messages or emails; spends money or calls paid services beyond this session; creates, changes or deletes anything outside the project root (installs into the project, such as `node_modules`, are fine; global installs are not); changes Claude Code's settings, permissions or hooks (`.claude/settings*.json` included), or network, proxy, DNS or firewall settings; reads, prints, changes, creates or rotates secrets, keys or tokens (credentials are used only where they already live, such as an `.env` the app loads); uses `sudo`. Show this list and ask whether this run adds a limit or lifts one. Git writes can't be lifted.
 - **What the run needs.** Every credential, environment variable, running service, device, sign-in or network access the steps need. Each one must be in place now, checked by name only, or the step that needs it is marked to be skipped.
-- **Baseline tests.** The exact command the run uses once, before changing anything, to record which tests already fail, or none. It must touch no shared service and no real data.
+- **Baseline checks.** The exact commands the run uses once, before changing anything, to record which tests, lint errors and type errors already fail, or none. They must touch no shared service and no real data.
 - **Manual tests.** For each verification box that is a manual test: replace it with an automated check (say which), or leave it unticked for me to do later.
 - **The final sweep.** Walk through every unticked step of the plan and list anything that would make the run ask me, wait for me, or depend on something not settled above. Ask about each until none is left. When none is left, say so.
 - **Write the answers into the plan.** A replaced manual test: rewrite its box as the automated check. A step that can't run unattended: add `Skip (autopilot): [reason]` under its box, leaving it unticked.
 
 ### 4. Preflight, read-only
 
-Check, without running any project command and without changing anything: every tool the steps use is on the path; every script and command the plan and the baseline test command name exists (`package.json` scripts, `Makefile` targets, and the like); every file the plan names as existing exists. A failure is an open point: ask about it as in step 3.
+Check, without running any project command and without changing anything: every tool the steps use is on the path; every script and command the plan and the baseline commands name exists (`package.json` scripts, `Makefile` targets, and the like); every file the plan names as existing exists. A failure is an open point: ask about it as in step 3.
 
 ### 5. Write the brief and confirm the launch
 
@@ -70,7 +70,7 @@ Check, without running any project command and without changing anything: every 
   Status: prepared
   Prepared [YYYY-MM-DD HH:MM] · project `[absolute project root]` · last commit `[short sha]` [subject]
   Plan: `[plan path, relative to the project root]`
-  Test command: `[the baseline test command]` (or: none)
+  Baseline commands: `[the baseline commands]` (or: none)
   Launch: `[the launch command below]`
   Backup check job: none
 
@@ -84,10 +84,10 @@ Check, without running any project command and without changing anything: every 
 
   ## Log
 
-  [Empty. The run appends one timestamped line per start or resume, decision, step ticked (with the files it changed), blocked or skipped step, skipped check, review finding left unfixed, and phase finished.]
+  [Empty. The run appends one timestamped line per start or resume, decision, step started (with the files it expects to change or create), step ticked (with the files it changed), blocked or skipped step (with its saved patch, if any), skipped check, background process started (with its process ID), review finding left unfixed, and phase finished.]
   ```
 
-- Ask the launch question in its own `AskUserQuestion` call: one line on what the run will do, the number of phases and steps left, the hard limits it lifts if any, and every step that deletes or overwrites untracked or ignored files, changes a service's data, or downloads and runs code. Options: launch (recommended), change something, cancel. On a change, settle it as in step 3, update the plan or brief, and ask again. On cancel, leave the files as they are and stop.
+- Ask the launch question in its own `AskUserQuestion` call: one line on what the run will do, the number of phases and steps left, the hard limits it lifts if any, and every step that deletes or overwrites untracked or ignored files, changes a service's data, or downloads and runs code. When there are no baseline commands and every verification left is a manual test, also say that no automated check can catch a mistake during the run. Options: launch (recommended), change something, cancel. On a change, settle it as in step 3, update the plan or brief, and ask again. On cancel, leave the files as they are and stop.
 - On launch, give the command, to run in a new terminal (escape any `'` in a path as `'\''`; leave out `Bash(sudo *)` when step 3 lifted the `sudo` limit):
 
   ```bash
@@ -103,10 +103,16 @@ Nobody is watching. My launch of this run is my approval of the plan, its scope 
 ### Rules for the whole run
 
 - Never use `AskUserQuestion` and never end a turn waiting for an answer. Any rule — in implement-plan, in my instructions or in the project's — that says to ask me, wait for my approval, report `Blocked:`, or stop for my call, becomes: choose the option a careful engineer would recommend, write it to the Log with its reason, and carry on.
+- Never end the run, or a turn, while a box is not yet settled, except through Finish. These are not reasons to stop: a phase is done, it looks like a good place to stop, the context is long, the work left is large, progress is slow, the hour is late.
+- Every resume, from the Launch command or the backup check, is logged. If the Log shows 3 resumes in a row with no box settled since the first of them, the run is stalled: log it and go to Finish.
 - The brief's hard limits always win: over the plan, over a decision you make, over progress. Work that would cross one is marked blocked.
 - The brief's Run rules are settled decisions and rank above the plan. A step marked `Skip (autopilot)` is never attempted: leave it unticked and log it.
-- A step whose check keeps failing gets up to 3 different approaches (this replaces every two-attempt stop rule). Then leave its box unticked, add under it `Blocked (autopilot): [what was tried and what failed]`, log it, and continue with the rest.
+- Before editing for a step, log that it started, with the files it expects to change or create; log any other file the moment the step touches it.
+- Run every command so it can't wait for input or hang: non-interactive flags, a `timeout` on anything that could run long, no watch modes. Start a server or other long-lived process only in the background, and log its process ID. A command that times out is a failed attempt.
+- Tick a box only after its check ran in this session and you saw its output and exit status. A visual check without a screenshot or console output you captured did not pass: treat it as a check that needs something not available. Never write a number, count or result you did not measure in this run; write `unknown` instead.
+- A step whose check keeps failing gets up to 3 different approaches (this replaces every two-attempt stop rule). Then undo the step's edits so later steps start from what the last settled step left: first save them as `autopilot-[name]-step-[phase].[step].patch` in the project root (`git diff -- [its changed files]`, plus `git diff --no-index /dev/null [file]` for each file it created), then reverse its edits (`git checkout -- [file]` for a file no earlier step of the run changed; otherwise edit it back), and delete the files it created. Leave its box unticked, add under it `Blocked (autopilot): [what was tried and what failed; the patch name, and whether it also holds an earlier step's changes]`, log it with the patch, and continue with the rest.
 - A check that needs something not available (Chrome not connected, a sign-in page, a device): skip it, leave its box unticked, add under it `Skipped (autopilot): [what was missing]`, and log it.
+- A failure caused by the environment, not by the work (the network down, a service not answering, the disk full, a sign-in expired) is not worked around in code or in the machine's setup, and doesn't count toward the 3 approaches: retry it twice, a few minutes apart (wait with a background command, never a foreground sleep), then treat it as a check that needs something not available.
 - Under each unticked step that depends on a `Skip (autopilot)` or `Blocked (autopilot)` step, add `Skipped (autopilot): depends on [that step]`, and log it.
 - A box is settled for this run when it is ticked, or has an `(autopilot)` mark under it, or is a manual test left for later. "Work left", "next phase" and "first unticked step", here and in implement-plan, count only boxes not yet settled. Never attempt a box with an `(autopilot)` mark.
 - Keep the brief current: the Log, the Status line, and the plan's boxes are the only record if the session dies or is summarized. Re-read the brief and the plan whenever you're unsure where the run stands; after the conversation is summarized, also re-read implement-plan's "Implement" section.
@@ -118,10 +124,10 @@ Nobody is watching. My launch of this run is my approval of the plan, its scope 
 - If the plan file is missing, or fails implement-plan's test for a make-plan plan, write `Status: stopped` with the reason in the Report, and stop. Otherwise read it.
 - Check `git status --porcelain`:
   - On a fresh run (`Status: prepared`), it must list nothing except the brief and the plan file. Otherwise write `Status: stopped` in the Report with the reason and with "to run it again: clean the tree, set Status to `prepared` and run the Launch command again", and stop: the run must not mix with edits it can't tell apart from its own.
-  - On a resume (`Status: running`), every file it lists must be the brief, the plan, or a file the Log lists as changed by the run. Otherwise write `Status: stopped` with the unaccounted files in the Report (they may be my edits, or a step cut off before it was logged), and stop.
-- On a fresh run, run the brief's Test command once before changing anything, and log which tests already fail; later, those failures are not the run's. When it is `none`, log that there is no baseline.
+  - On a resume (`Status: running`), every file it lists must be the brief, the plan, or a file or patch the Log lists for the run. Otherwise write `Status: stopped` with the unaccounted files in the Report (they may be my edits, or a step cut off before it was logged), and stop. A step the Log shows started but not settled was cut off: read its files to see what it already did before going on with it.
+- On a fresh run, run the brief's Baseline commands once before changing anything, and log which tests, lint errors and type errors already fail; later, those failures are not the run's. When it is `none`, log that there is no baseline.
 - Set `Status: running` and log the start (or resume).
-- Schedule the backup check with `CronCreate`: recurring, cron `7,37 * * * *`, prompt `Autopilot backup check for [absolute path of the brief]: if its Status is running and you are not already working on it, re-read it, its plan and the "Implement" section of [absolute path of implement-plan's SKILL.md], and continue the run from the first unsettled step, in Run step 2, without scheduling another backup check; otherwise do nothing.` Write the job ID on the `Backup check job:` line. On a resume, replace the old ID (old jobs end with their session). It only fires while the session is idle, so it should restart a run stopped by a usage limit or a stall, and never interrupts one.
+- Schedule the backup check with `CronCreate`: recurring, cron `7,37 * * * *`, prompt `Autopilot backup check for [absolute path of the brief]: if its Status is running and you are not already working on it, re-read it, its plan, the "Rules for the whole run" section of [absolute path of this skill's SKILL.md] and the "Implement" section of [absolute path of implement-plan's SKILL.md], log a resume and apply the stall rule, and continue the run from the first unsettled step, in Run step 2, without scheduling another backup check; otherwise do nothing.` Write the job ID on the `Backup check job:` line. On a resume, replace the old ID (old jobs end with their session). It only fires while the session is idle, so it should restart a run stopped by a usage limit or a stall, and never interrupts one.
 
 ### 2. Implement
 
@@ -139,14 +145,16 @@ Log each finished phase with its verification result.
 ### 3. Finish
 
 - Check the Done when list as implement-plan's "Finish the plan" says, ticking only what you verified; a failed or uncheckable item is logged, not asked about. Skip the rest of that section: never say the whole plan is implemented while any box is unticked, and never offer to delete the plan or copy takeaways: keep it.
+- Stop every background process the Log shows the run started and that still runs; never stop one it didn't start.
+- Audit the run's whole change (`git diff`, and every new file `git status` lists): tests deleted or skipped, assertions removed or loosened, validation, authorization or error handling weakened, strings that look like keys or tokens (name the file and line, never the value), and files neither the plan nor the Log accounts for. Undo each one the run made only to get a check to pass, untick that step and its phase's verification box, add `Blocked (autopilot): [what was undone and why]` under the step, and log it. List the rest in the Report.
 - Replace the brief's Report with:
   - One line on the outcome: finished, finished with boxes open, or stopped and why.
   - What changed, and how to test it by hand, built from the plan's ticked steps, the Log, and `git status` and `git diff`, covering every phase of the run, resumed sessions included.
-  - Boxes left unticked, each with why: blocked, skipped, depends on a blocked or skipped step, or waiting for my manual test.
+  - Boxes left unticked, each with why: blocked, skipped, depends on a blocked or skipped step, or waiting for my manual test. Name each saved patch next to its step.
   - Every `(decided by autopilot)` decision, one line each.
-  - Review findings on the run's own changes left unfixed.
+  - Review findings on the run's own changes left unfixed, and what the audit undid or listed.
   - Unrelated problems noticed but not fixed.
 
-  Plain words, short.
-- Delete the backup check job with `CronDelete` and set its line to `none`. Set `Status: finished`, or `stopped` when the run ended early with work left (a no-go, a hard limit). Log the end.
+  Plain words, short. Anything not measured in this run says `unknown`.
+- Delete the backup check job with `CronDelete` and set its line to `none`. Set `Status: finished`, or `stopped` when the run ended early with work left (a no-go, a hard limit, a stall). Log the end.
 - End with implement-plan's "Report", in a few lines, pointing to the brief.
