@@ -1,7 +1,7 @@
 interface:
-  display_name: "Overnight"
+  display_name: "Autopilot"
   short_description: "Settle a long task up front, then run it unattended"
-  default_prompt: "Use $overnight to prepare an unattended run of the task or plan file I give you."
+  default_prompt: "Use $autopilot to prepare an unattended run of the task or plan file I give you."
 
 policy:
   allow_implicit_invocation: false
