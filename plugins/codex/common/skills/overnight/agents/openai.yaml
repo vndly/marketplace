@@ -1,0 +1,7 @@
+interface:
+  display_name: "Overnight"
+  short_description: "Settle a long task up front, then run it unattended"
+  default_prompt: "Use $overnight to prepare an unattended run of the task or plan file I give you."
+
+policy:
+  allow_implicit_invocation: false
