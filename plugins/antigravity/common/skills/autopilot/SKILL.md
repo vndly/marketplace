@@ -50,6 +50,10 @@ Ask about each of these. Skip a question only when the plan and the code already
 
 - **Hard limits.** The run never: commits, creates branches, pushes or touches any remote; deploys or publishes; sends messages or emails; spends money or calls paid services beyond this session; creates, changes or deletes anything outside the project root (installs into the project, such as `node_modules`, are fine; global installs are not); changes Antigravity's settings, permissions or hooks, or network, proxy, DNS or firewall settings; reads, prints, changes, creates or rotates secrets, keys or tokens (credentials are used only where they already live, such as an `.env` the app loads); uses `sudo`. Show this list and ask whether this run adds a limit or lifts one. Git writes can't be lifted.
 - **What the run needs.** Every credential, environment variable, running service, device, sign-in or network access the steps need. Each one must be in place now, checked by name only, or the step that needs it is marked to be skipped.
+- **Browser.** List the steps and checks that need a browser (a page to load, a visual check, anything done through the session's browser tool); skip this when none does. Otherwise settle it now, so the run finds Chrome ready:
+  - Read the profiles from `~/.config/google-chrome/Local State`: only `profile.info_cache` (each profile's folder and its `name`) and `profile.last_used`. With more than one, ask which to use, showing each name with its folder; the last used one is recommended.
+  - Start Chrome in that profile, detached so it outlives this session, which skips the profile picker: `setsid -f google-chrome --profile-directory='[folder]' >/dev/null 2>&1`. If Chrome is already running, this opens a window in that profile.
+  - Test the connection: list the open tabs through the session's browser tool. When this session has no browser tool, say the run tests it at its start instead. If `google-chrome` is not on the path or the test fails, say why and ask: the user fixes it and you test again (recommended), or the steps that need the browser are marked to be skipped.
 - **Baseline checks.** The exact commands the run uses once, before changing anything, to record which tests, lint errors and type errors already fail, or none. They must touch no shared service and no real data.
 - **Manual tests.** For each verification box that is a manual test: replace it with an automated check (say which), or leave it unticked for the user to do later.
 - **The final sweep.** Walk through every unticked step of the plan and list anything that would make the run ask the user, wait for them, or depend on something not settled above. Ask about each until none is left. When none is left, say so.
@@ -79,7 +83,7 @@ Check, without running any project command and without changing anything: every 
 
   ## Run rules
 
-  [Every answer from step 3 and every decision from step 2 the plan doesn't already hold, quoting the user's words where they gave them. The final hard-limit list. What each needed credential, service or sign-in is and where it lives — never its value. Each manual test: its automated replacement, or "left for later".]
+  [Every answer from step 3 and every decision from step 2 the plan doesn't already hold, quoting the user's words where they gave them. The final hard-limit list. What each needed credential, service or sign-in is and where it lives — never its value. The browser: the Chrome profile folder and the steps that use it, or "no browser". Each manual test: its automated replacement, or "left for later".]
 
   ## Log
 
@@ -93,7 +97,7 @@ Check, without running any project command and without changing anything: every 
   cd '[absolute project root]' && systemd-inhibit --what=idle:sleep:handle-lid-switch --who=autopilot --why='autopilot: [name]' agy --dangerously-skip-permissions -i '/autopilot [brief file]'
   ```
 
-  Then, in short lines: the machine stays awake, lid closed included, until that session is closed; keep it plugged in (say so louder if it's on battery now); nothing blocks git writes or the other hard limits at the tool level: they hold by instruction only; leave only once the run is visibly working; if the session dies, running the same command again resumes from the first unsettled step; a usage limit stops the run: running the same command again after the reset resumes it. Then stop; this session's work is done.
+  Then, in short lines: the machine stays awake, lid closed included, until that session is closed; keep it plugged in (say so louder if it's on battery now); when the run needs a browser, leave Chrome open in that profile; nothing blocks git writes or the other hard limits at the tool level: they hold by instruction only; leave only once the run is visibly working; if the session dies, running the same command again resumes from the first unsettled step; a usage limit stops the run: running the same command again after the reset resumes it. Then stop; this session's work is done.
 
 ## Run
 
@@ -126,6 +130,7 @@ Nobody is watching. The user's launch of this run is their approval of the plan,
 - Check `git status --porcelain`:
   - On a fresh run (`Status: prepared`), it must list nothing except the brief, the plan file, and the untracked plan and autopilot files (untracked `plan-*.md`, `stage-*.md` and `autopilot-*` files in the project root). Otherwise write `Status: stopped` in the Report with the reason and with "to run it again: clean the tree, set Status to `prepared` and run the Launch command again", and stop: the run must not mix with edits it can't tell apart from its own.
   - On a resume (`Status: running`), a step the Log shows started but not settled was cut off. A file the Log doesn't list, changed or created after that step's logged start (by its modification time), is that step's: log it as such. Then every file it lists must be the brief, the plan, an untracked plan or autopilot file, or a file or patch the Log lists for the run. Otherwise write `Status: stopped` with the unaccounted files in the Report (they may be the user's edits), and stop. Read the cut-off step's files to see what it already did before going on with it.
+- When the Run rules name a Chrome profile, list the open tabs through the session's browser tool. If that fails, start Chrome once with the command from Prepare's "Browser" point and that profile, and try again after a short wait. Log the result; if it still fails, the checks that need the browser are skipped as the rules above say. Chrome is not one of the run's background processes: don't log it as one, and never stop it.
 - On a fresh run, run the brief's Baseline commands once before changing anything, and log which tests, lint errors and type errors already fail; later, those failures are not the run's. When it is `none`, log that there is no baseline.
 - Set `Status: running` and log the start (or resume).
 
